@@ -1,0 +1,98 @@
+// CryptoX Database Schema
+// Run: npx prisma migrate dev --name init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  // Postgres - required for cloud hosts like Railway/Render (no persistent
+  // disk for SQLite on their free tiers). Railway/Render both give you a
+  // DATABASE_URL automatically when you add a Postgres service.
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String   @id @default(uuid())
+  email             String   @unique
+  phone             String?
+  passwordHash      String
+  fullName          String?
+  avatarUrl         String?
+  kycLevel          Int      @default(0) // 0=none,1=basic,2=full
+  twoFactorEnabled  Boolean  @default(false)
+  biometricEnabled  Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  wallets      Wallet[]
+  transactions Transaction[]
+  orders       Order[]
+  priceAlerts  PriceAlert[]
+  loginHistory LoginHistory[]
+  referralCode String?  @unique
+}
+
+model Wallet {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  symbol    String   // BTC, ETH, USDT, USD ...
+  balance   Float    @default(0)
+  locked    Float    @default(0) // reserved in open orders
+  address   String?  // deposit address (mock)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, symbol])
+}
+
+model Transaction {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  type        String   // deposit, withdraw, buy, sell, convert, transfer
+  symbol      String   // primary asset symbol
+  toSymbol    String?  // for convert
+  amount      Float
+  fee         Float    @default(0)
+  priceUsd    Float?   // execution price at time of trade
+  status      String   @default("completed") // pending, completed, failed
+  txHash      String?
+  createdAt   DateTime @default(now())
+}
+
+model Order {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id])
+  pair       String   // e.g. BTC/USDT
+  side       String   // buy, sell
+  type       String   // market, limit
+  amount     Float
+  price      Float?   // limit price, null for market
+  status     String   @default("open") // open, filled, cancelled
+  createdAt  DateTime @default(now())
+  filledAt   DateTime?
+}
+
+model PriceAlert {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  pair      String
+  condition String   // above, below
+  price     Float
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model LoginHistory {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  ip        String?
+  device    String?
+  createdAt DateTime @default(now())
+}

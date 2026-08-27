@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "CryptoX",
+    "slug": "cryptox",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "backgroundColor": "#0B1F14"
+    },
+    "ios": { "supportsTablet": false },
+    "android": {
+      "adaptiveIcon": { "backgroundColor": "#0B1F14" }
+    }
+  }
+}
